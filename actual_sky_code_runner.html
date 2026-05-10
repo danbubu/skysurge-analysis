@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skysurge — Voucher Pipeline</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0f14;
+    --bg2: #13161e;
+    --bg3: #1a1e28;
+    --bg4: #222736;
+    --border: #2a2f3d;
+    --border2: #363d52;
+    --text: #dde3f0;
+    --muted: #6b7494;
+    --accent: #4f7ef8;
+    --accent-dim: #1e2e5a;
+    --green: #3ecf8e;
+    --green-dim: #0d2e1f;
+    --red: #f87171;
+    --red-dim: #2e0d0d;
+    --amber: #fbbf24;
+    --amber-dim: #2e1f0d;
+    --purple: #a78bfa;
+    --purple-dim: #1e1535;
+    --mono: 'Courier New', monospace;
+  }
+
+  body {
+    font-family: var(--mono);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .logo { font-size: 13px; font-weight: 700; color: var(--accent); letter-spacing: 0.12em; text-transform: uppercase; }
+  .tagline { font-size: 11px; color: var(--muted); }
+  .step-pills { display: flex; gap: 6px; margin-left: auto; }
+  .pill {
+    font-size: 11px; padding: 3px 10px; border-radius: 20px;
+    border: 1px solid var(--border2); color: var(--muted);
+    cursor: pointer; transition: all 0.15s;
+  }
+  .pill.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+  .pill.done { background: var(--green-dim); border-color: var(--green); color: var(--green); }
+
+  /* ── Layout ── */
+  .container { display: grid; grid-template-columns: 300px 1fr; min-height: calc(100vh - 49px); }
+
+  /* ── Sidebar ── */
+  aside {
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    overflow-y: auto;
+  }
+
+  /* ── Main ── */
+  main { padding: 20px 24px; display: flex; flex-direction: column; gap: 20px; overflow-y: auto; }
+
+  /* ── Section titles ── */
+  .section-title {
+    font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* ── Form elements ── */
+  label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 4px; }
+  input[type=text], input[type=number] {
+    width: 100%; background: var(--bg3); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--mono); font-size: 12px;
+    padding: 7px 10px; border-radius: 6px; outline: none;
+    transition: border-color 0.15s;
+  }
+  input[type=checkbox] { width: auto; accent-color: var(--accent); flex-shrink: 0; }
+  .checkbox-label {
+    display: flex; align-items: flex-start; gap: 8px; cursor: pointer;
+    font-size: 11px; color: var(--muted); line-height: 1.35; margin-bottom: 0;
+  }
+  input[type=text]:focus, input[type=number]:focus { border-color: var(--accent); }
+  .field { margin-bottom: 12px; }
+
+  input[type=range] {
+    width: 100%; accent-color: var(--accent); cursor: pointer;
+    height: 4px; margin: 6px 0;
+  }
+
+  /* ── Buttons ── */
+  btn, .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--mono); font-size: 12px; font-weight: 600;
+    padding: 8px 14px; border-radius: 6px; cursor: pointer;
+    border: 1px solid; transition: all 0.15s; text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .btn-primary { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+  .btn-primary:hover { background: var(--accent); color: #fff; }
+  .btn-green { background: var(--green-dim); border-color: var(--green); color: var(--green); }
+  .btn-green:hover { background: var(--green); color: #000; }
+  .btn-ghost { background: transparent; border-color: var(--border2); color: var(--muted); }
+  .btn-ghost:hover { border-color: var(--text); color: var(--text); }
+  .btn:disabled { opacity: 0.35; pointer-events: none; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ── Code output box ── */
+  .code-box {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px; font-size: 12px;
+    max-height: 220px; overflow-y: auto; line-height: 1.9;
+    white-space: pre-wrap; word-break: break-all; color: #90cdf4;
+  }
+
+  /* ── Stats row ── */
+  .stat-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+  .stat-card {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 12px; flex: 1; min-width: 80px;
+  }
+  .stat-card .val { font-size: 18px; font-weight: 700; color: var(--text); }
+  .stat-card .lbl { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  /* ── Log ── */
+  #log {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 14px; font-size: 12px;
+    min-height: 60px; max-height: 200px; overflow-y: auto;
+    line-height: 1.75;
+  }
+  .log-line { padding: 1px 0; }
+  .log-line.info  { color: #63b3ed; }
+  .log-line.ok    { color: var(--green); }
+  .log-line.err   { color: var(--red); }
+  .log-line.warn  { color: var(--amber); }
+  .log-line.muted { color: var(--muted); }
+  .log-line.sys   { color: var(--purple); }
+
+  /* ── Results table ── */
+  #tableWrap { overflow-x: auto; }
+  table {
+    border-collapse: collapse; font-size: 11px;
+    width: 100%; min-width: 600px;
+  }
+  thead tr { background: var(--bg3); position: sticky; top: 0; z-index: 1; }
+  th {
+    padding: 8px 10px; text-align: left; color: var(--muted);
+    border-bottom: 1px solid var(--border2); font-weight: 700;
+    white-space: nowrap; letter-spacing: 0.08em; text-transform: uppercase;
+    font-size: 10px;
+  }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  tr:hover td { background: var(--bg3); }
+
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 10px; font-weight: 700; letter-spacing: 0.05em; }
+  .b200 { background: var(--green-dim); color: var(--green); border: 1px solid #1a5c3a; }
+  .b4xx { background: var(--red-dim); color: var(--red); border: 1px solid #5c1a1a; }
+  .b5xx { background: var(--amber-dim); color: var(--amber); border: 1px solid #5c3a1a; }
+  .bto  { background: var(--purple-dim); color: var(--purple); border: 1px solid #3a1a5c; }
+  .berr { background: #1e1a0d; color: #fbbf24; border: 1px solid #5c4a1a; }
+
+  .ms-fast { color: var(--green); }
+  .ms-med  { color: var(--amber); }
+  .ms-slow { color: var(--red); }
+  .keys-cell { color: var(--muted); font-size: 10px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ── Risk summary ── */
+  #riskBox {
+    background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 8px; padding: 14px 16px; display: none;
+  }
+  .risk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-top: 12px; }
+  .risk-item { background: var(--bg); border-radius: 6px; padding: 10px 12px; border: 1px solid var(--border); }
+  .risk-item .rv { font-size: 22px; font-weight: 700; }
+  .risk-item .rl { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .risk-item.ok .rv { color: var(--green); }
+  .risk-item.warn .rv { color: var(--amber); }
+  .risk-item.bad .rv { color: var(--red); }
+
+  /* ── Progress bar ── */
+  #progressBar { height: 2px; background: var(--accent); width: 0%; transition: width 0.3s; border-radius: 2px; margin-bottom: 10px; }
+
+  /* ── Charset pills ── */
+  .char-display { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .char-pill {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 4px; padding: 2px 6px; font-size: 11px; color: #90cdf4;
+  }
+  .char-pill.digit { color: var(--amber); border-color: #3a2e1a; background: var(--amber-dim); }
+
+  /* ── Copy flash ── */
+  .copied-toast {
+    position: fixed; bottom: 20px; right: 20px;
+    background: var(--green-dim); border: 1px solid var(--green);
+    color: var(--green); padding: 8px 16px; border-radius: 8px;
+    font-size: 12px; opacity: 0; transition: opacity 0.3s; pointer-events: none;
+    z-index: 999;
+  }
+  .copied-toast.show { opacity: 1; }
+
+  .env-hint {
+    font-size: 10px; line-height: 1.5; color: var(--muted);
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 6px; padding: 8px 10px;
+  }
+  .env-hint.warn { border-color: var(--amber); color: var(--amber); background: var(--amber-dim); }
+
+  @media (max-width: 700px) {
+    .container { grid-template-columns: 1fr; }
+    aside { border-right: none; border-bottom: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">⚡ Skysurge Voucher Pipeline</div>
+    <div class="tagline">Generate → Configure → Test → Analyse</div>
+  </div>
+  <div class="step-pills">
+    <div class="pill active" id="pill1">1 · Generate</div>
+    <div class="pill" id="pill2">2 · Configure</div>
+    <div class="pill" id="pill3">3 · Run</div>
+    <div class="pill" id="pill4">4 · Results</div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ══ SIDEBAR ══ -->
+  <aside>
+
+    <!-- Config -->
+    <div>
+      <div class="section-title">API Config</div>
+      <div class="field">
+        <label>Endpoint URL</label>
+        <input type="text" id="cfgUrl" value="/api/voucher/lookup" placeholder="/api/voucher/lookup or full https://…">
+      </div>
+      <div class="field">
+        <label class="checkbox-label">
+          <input type="checkbox" id="cfgProxyLocal" checked>
+          <span>Use <strong style="color:var(--text);font-weight:600;">this page’s origin</strong> for relative <code>/api/…</code> (avoids CORS from localhost — run <code style="font-size:10px;">python sky_runner_server.py</code>)</span>
+        </label>
+      </div>
+      <div class="field">
+        <label>Remote base origin (unused for relative API when checkbox above is on)</label>
+        <input type="text" id="cfgBase" value="https://skysurgewifi.com">
+      </div>
+      <div id="envHint" class="env-hint" style="margin-top:4px;"></div>
+      <div class="field">
+        <label>location_group_id</label>
+        <input type="number" id="cfgGroup" value="9110927">
+      </div>
+      <div class="field">
+        <label>Timeout (ms)</label>
+        <input type="number" id="cfgTimeout" value="122000">
+      </div>
+      <div class="field">
+        <label>Delay between calls (ms)</label>
+        <input type="number" id="cfgDelay" value="900">
+      </div>
+    </div>
+
+    <!-- Generator -->
+    <div>
+      <div class="section-title">Code Generator</div>
+      <div class="field">
+        <label>Count — <span id="countVal">10</span> codes</label>
+        <input type="range" min="1" max="100" value="10" id="countSlider" step="1">
+      </div>
+      <div class="field">
+        <label>Name label</label>
+        <input type="text" id="namePrefix" value="known_valid">
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="genBtn">⚙ Generate</button>
+        <button class="btn btn-ghost" id="copyCodesBtn">⎘ Copy</button>
+        <button class="btn btn-ghost" id="loadBaselineBtn" title="Same 8 cases as console script">8 baseline</button>
+      </div>
+      <div style="margin-top:10px;">
+        <div style="font-size:10px;color:var(--muted);margin-bottom:6px;">Charset (no l, o, 0, 1, 9)</div>
+        <div class="char-display" id="charDisplay"></div>
+      </div>
+    </div>
+
+    <!-- Run controls -->
+    <div style="margin-top:auto;">
+      <div class="section-title">Runner</div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:10px;" id="queueStatus">No codes queued.</div>
+      <div class="btn-row">
+        <button class="btn btn-green" id="runBtn" disabled>▶ Run Tests</button>
+        <button class="btn btn-ghost" id="clearBtn">✕ Clear</button>
+      </div>
+      <div style="margin-top:12px;">
+        <div id="progressBar"></div>
+        <div style="font-size:11px;color:var(--muted);" id="progressText"></div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ══ MAIN ══ -->
+  <main>
+
+    <!-- Code preview / editor -->
+    <div>
+      <div class="section-title" style="justify-content:space-between;">
+        <span style="display:flex;align-items:center;gap:8px;">
+          Queued Codes
+          <span style="color:var(--muted);font-size:10px;font-weight:400;text-transform:none;letter-spacing:0;">— edit freely, then hit Apply</span>
+        </span>
+        <button class="btn btn-ghost" id="applyBtn" style="font-size:10px;padding:3px 10px;margin-left:auto;" disabled>↵ Apply edits</button>
+      </div>
+      <textarea id="codePreview" spellcheck="false" style="
+        width:100%; background:var(--bg); border:1px solid var(--border);
+        border-radius:8px; padding:12px; font-size:12px; font-family:var(--mono);
+        min-height:200px; max-height:320px; line-height:1.9; color:#90cdf4;
+        resize:vertical; outline:none; transition:border-color 0.15s;
+        white-space:pre; overflow-x:auto;
+      ">Generate codes to populate the test queue...</textarea>
+      <div id="parseStatus" style="font-size:11px;color:var(--muted);margin-top:5px;min-height:16px;"></div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stat-row">
+      <div class="stat-card"><div class="val" id="sTotal">0</div><div class="lbl">Total</div></div>
+      <div class="stat-card"><div class="val" id="sOk" style="color:var(--green)">0</div><div class="lbl">200 OK</div></div>
+      <div class="stat-card"><div class="val" id="s4xx" style="color:var(--red)">0</div><div class="lbl">4xx</div></div>
+      <div class="stat-card"><div class="val" id="s5xx" style="color:var(--amber)">0</div><div class="lbl">5xx</div></div>
+      <div class="stat-card"><div class="val" id="sTo" style="color:var(--purple)">0</div><div class="lbl">Timeout</div></div>
+      <div class="stat-card"><div class="val" id="sAvgMs">—</div><div class="lbl">Avg ms</div></div>
+    </div>
+
+    <!-- Log -->
+    <div>
+      <div class="section-title">Live Log</div>
+      <div id="log"><div class="log-line muted">Waiting for run...</div></div>
+    </div>
+
+    <!-- Table -->
+    <div>
+      <div class="section-title">Results Table</div>
+      <div id="tableWrap"></div>
+    </div>
+
+    <!-- Risk box -->
+    <div id="riskBox">
+      <div class="section-title">Risk Analysis</div>
+      <div id="riskVerdict" style="font-size:12px;color:var(--muted);margin-bottom:4px;"></div>
+      <div class="risk-grid" id="riskGrid"></div>
+    </div>
+
+  </main>
+</div>
+
+<div class="copied-toast" id="toast">Copied to clipboard!</div>
+
+<script>
+const CHARSET = 'abcdefghijkmnpqrstuvwxyz2345678';
+
+/** Same payloads as your DevTools snippet; paths like /api/… resolve via Base origin */
+const BASELINE_TESTS = [
+  { name: 'known_valid', code: '3tkvak' },
+  { name: 'format_valid_fake_1', code: 'zzzzzz' },
+  { name: 'format_valid_fake_2', code: 'yyyyyy' },
+  { name: 'short', code: 'abc' },
+  { name: 'long', code: 'abcdefg' },
+  { name: 'spaces', code: '   ' },
+  { name: 'sqlish', code: "' OR 1=1 --" },
+  { name: 'xssish', code: '<script>alert(1)<\/script>' },
+];
+
+/** Base used to resolve relative endpoint paths starting with /. */
+function getBaseOrigin() {
+  const urlCfg = (document.getElementById('cfgUrl')?.value || '').trim();
+  const preferPage = document.getElementById('cfgProxyLocal')?.checked;
+  if (
+    preferPage &&
+    urlCfg.startsWith('/') &&
+    location.origin &&
+    !location.href.startsWith('file:')
+  ) {
+    return location.origin.replace(/\/+$/, '');
+  }
+  let b = document.getElementById('cfgBase').value.trim();
+  if (!b) b = 'https://skysurgewifi.com';
+  if (!/^https?:\/\//i.test(b)) b = 'https://' + b.replace(/^\/+/, '');
+  return b.replace(/\/+$/, '');
+}
+
+/** Final URL fetch() will use */
+function resolveFetchUrl(raw) {
+  const u = raw.trim();
+  if (!u) return u;
+  if (/^https?:\/\//i.test(u)) return u;
+  const base = getBaseOrigin() + '/';
+  if (u.startsWith('/')) {
+    try { return new URL(u, base).href; } catch { return u; }
+  }
+  try { return new URL(u, base).href; } catch { return u; }
+}
+
+function refreshEnvHint() {
+  const el = document.getElementById('envHint');
+  const loc = window.location.href;
+  const origin = window.location.origin || '(opaque — file:)';
+  const fromFile = loc.startsWith('file:');
+  const urlCfg = (document.getElementById('cfgUrl')?.value || '').trim();
+  const prox = document.getElementById('cfgProxyLocal')?.checked;
+  const isLocal = /localhost|127\.0\.0\.1/i.test(location.hostname || '');
+
+  let warn = false;
+  let text = '';
+
+  if (fromFile) {
+    warn = true;
+    text =
+      `Opened from file (${origin}). Cross-origin POST is usually blocked — expect ERR unless you paste a snippet while on https://skysurgewifi.com or host this tool there.`;
+  } else if (!/^https?:/i.test(location.protocol)) {
+    warn = true;
+    text = `Non-HTTP origin (${origin}). Use http(s) hosting for reliable fetch().`;
+  } else if (isLocal && urlCfg.startsWith('/')) {
+    if (prox) {
+      warn = false;
+      text =
+        `Localhost — POST goes to ${location.origin}${urlCfg} (same tab origin). Run python sky_runner_server.py from this folder so that path proxies to https://skysurgewifi.com. Plain python -m http.server returns 404 for /api/.`;
+    } else {
+      warn = true;
+      text =
+        `Relative API uses remote base (${getBaseOrigin()}) → browser blocks localhost→HTTPS without CORS. Turn “this page’s origin” ON and use sky_runner_server.py, or open this HTML on https://skysurgewifi.com.`;
+    }
+  } else {
+    text =
+      prox && urlCfg.startsWith('/')
+        ? `Resolved relative endpoint base: ${getBaseOrigin()} (usually same as Page origin ${origin}).`
+        : `Page origin: ${origin}. Relative endpoint base: ${getBaseOrigin()}.`;
+  }
+
+  el.className = 'env-hint' + (warn ? ' warn' : '');
+  el.textContent = text;
+}
+
+document.getElementById('cfgProxyLocal').addEventListener('change', refreshEnvHint);
+document.getElementById('cfgBase').addEventListener('input', refreshEnvHint);
+document.getElementById('cfgUrl').addEventListener('input', refreshEnvHint);
+window.addEventListener('load', refreshEnvHint);
+
+function unquotedStringLit(s) {
+  if (!s || s.length < 2) return s;
+  const q = s[0];
+  if ((q !== '"' && q !== "'") || s[s.length - 1] !== q) return s;
+  const inner = s.slice(1, -1);
+  return inner.replace(/\\(.)/g, (_, ch) => (ch === 'n' ? '\n' : ch === 't' ? '\t' : ch));
+}
+
+// Render charset pills
+const cd = document.getElementById('charDisplay');
+for (const c of CHARSET) {
+  const el = document.createElement('span');
+  el.className = 'char-pill' + (/[0-9]/.test(c) ? ' digit' : '');
+  el.textContent = c;
+  cd.appendChild(el);
+}
+
+// Slider
+const slider = document.getElementById('countSlider');
+slider.addEventListener('input', () => document.getElementById('countVal').textContent = slider.value);
+
+let queuedCodes = [];
+
+function genCode() {
+  let c = '';
+  for (let i = 0; i < 6; i++) c += CHARSET[Math.floor(Math.random() * CHARSET.length)];
+  return c;
+}
+
+document.getElementById('genBtn').addEventListener('click', () => {
+  const n = parseInt(slider.value);
+  const prefix = document.getElementById('namePrefix').value.trim() || 'known_valid';
+  const seen = new Set();
+  queuedCodes = [];
+  while (queuedCodes.length < n) {
+    const code = genCode();
+    if (!seen.has(code)) { seen.add(code); queuedCodes.push({ name: prefix, code }); }
+  }
+  updatePreview();
+  updateQueueStatus();
+  setPill(1);
+  document.getElementById('runBtn').disabled = false;
+  document.getElementById('riskBox').style.display = 'none';
+  document.getElementById('tableWrap').innerHTML = '';
+  document.getElementById('log').innerHTML = '<div class="log-line muted">Codes generated. Ready to run.</div>';
+  resetStats();
+});
+
+function updatePreview() {
+  const lines = queuedCodes.map(t => `  { name: ${JSON.stringify(t.name)}, code: ${JSON.stringify(t.code)} },`).join('\n');
+  document.getElementById('codePreview').value = `[\n${lines}\n]`;
+  setParseStatus(queuedCodes.length, false);
+  document.getElementById('applyBtn').disabled = false;
+}
+
+function updateQueueStatus() {
+  document.getElementById('queueStatus').textContent = `${queuedCodes.length} code${queuedCodes.length !== 1 ? 's' : ''} queued.`;
+}
+
+document.getElementById('copyCodesBtn').addEventListener('click', () => {
+  const text = document.getElementById('codePreview').value;
+  navigator.clipboard.writeText(text).then(() => showToast()).catch(() => {
+    addLog('Clipboard blocked — try HTTPS or paste selection manually.', 'warn');
+  });
+});
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+  queuedCodes = [];
+  updateQueueStatus();
+  document.getElementById('codePreview').value = 'Generate codes to populate the test queue...';
+  document.getElementById('parseStatus').textContent = '';
+  document.getElementById('applyBtn').disabled = true;
+  document.getElementById('log').innerHTML = '<div class="log-line muted">Cleared.</div>';
+  document.getElementById('tableWrap').innerHTML = '';
+  document.getElementById('riskBox').style.display = 'none';
+  document.getElementById('runBtn').disabled = true;
+  resetStats();
+  setProgress(0, '');
+  setPill(0);
+});
+
+function setParseStatus(count, dirty) {
+  const el = document.getElementById('parseStatus');
+  if (count === 0) { el.textContent = ''; return; }
+  el.textContent = dirty
+    ? `✎ Unsaved edits — ${count} entr${count===1?'y':'ies'} detected. Hit Apply to lock in.`
+    : `✓ ${count} code${count!==1?'s':''} in queue.`;
+  el.style.color = dirty ? 'var(--amber)' : 'var(--green)';
+}
+
+function parseTextarea() {
+  const raw = document.getElementById('codePreview').value;
+  const strLit = '("(?:\\\\.|[^"\\\\])*"|\'(?:\\\\.|[^\'\\\\])*\')';
+  const re = new RegExp('\\{\\s*name\\s*:\\s*' + strLit + '\\s*,\\s*code\\s*:\\s*' + strLit + '\\s*\\}', 'g');
+  const found = [];
+  let m;
+  while ((m = re.exec(raw)) !== null) {
+    found.push({ name: unquotedStringLit(m[1]), code: unquotedStringLit(m[2]) });
+  }
+  return found;
+}
+
+function applyQueuedList(list, statusMsg) {
+  queuedCodes = list.slice();
+  const lines = queuedCodes.map(t => `  { name: ${JSON.stringify(t.name)}, code: ${JSON.stringify(t.code)} },`).join('\n');
+  document.getElementById('codePreview').value = `[\n${lines}\n]`;
+  updateQueueStatus();
+  setParseStatus(queuedCodes.length, false);
+  document.getElementById('runBtn').disabled = !queuedCodes.length;
+  document.getElementById('applyBtn').disabled = true;
+  const el = document.getElementById('parseStatus');
+  el.textContent = statusMsg || `✓ ${queuedCodes.length} code${queuedCodes.length !== 1 ? 's' : ''} in queue (JSON-safe export).`;
+  el.style.color = 'var(--green)';
+}
+
+document.getElementById('loadBaselineBtn').addEventListener('click', () => {
+  applyQueuedList(BASELINE_TESTS.slice(), `✓ Loaded 8 baseline cases (matches console script).`);
+  setPill(1);
+  document.getElementById('riskBox').style.display = 'none';
+  document.getElementById('tableWrap').innerHTML = '';
+  document.getElementById('log').innerHTML = '<div class="log-line muted">Baseline queue loaded. Run when ready.</div>';
+  resetStats();
+});
+
+// Live typing — show dirty count without committing
+document.getElementById('codePreview').addEventListener('input', () => {
+  const found = parseTextarea();
+  setParseStatus(found.length, true);
+  document.getElementById('applyBtn').disabled = found.length === 0;
+});
+
+// Focus ring on textarea
+document.getElementById('codePreview').addEventListener('focus', function() {
+  this.style.borderColor = 'var(--accent)';
+});
+document.getElementById('codePreview').addEventListener('blur', function() {
+  this.style.borderColor = 'var(--border)';
+});
+
+// Apply button — commit edits into queuedCodes
+document.getElementById('applyBtn').addEventListener('click', () => {
+  const found = parseTextarea();
+  if (!found.length) return;
+  queuedCodes = found;
+  updateQueueStatus();
+  setParseStatus(found.length, false);
+  document.getElementById('runBtn').disabled = false;
+  const lines = queuedCodes.map(t => `  { name: ${JSON.stringify(t.name)}, code: ${JSON.stringify(t.code)} },`).join('\n');
+  document.getElementById('codePreview').value = `[\n${lines}\n]`;
+  document.getElementById('applyBtn').disabled = true;
+  const el = document.getElementById('parseStatus');
+  el.textContent = `✓ Applied — ${found.length} code${found.length!==1?'s':''} queued.`;
+  el.style.color = 'var(--green)';
+});
+
+
+function showToast() {
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+function resetStats() {
+  ['sTotal','sOk','s4xx','s5xx','sTo','sAvgMs'].forEach(id => {
+    document.getElementById(id).textContent = id === 'sAvgMs' ? '—' : '0';
+  });
+}
+
+function updateStats(rows) {
+  const ok   = rows.filter(r => r.status >= 200 && r.status < 300).length;
+  const x4   = rows.filter(r => r.status >= 400 && r.status < 500).length;
+  const x5   = rows.filter(r => r.status >= 500 && r.status < 600).length;
+  const to   = rows.filter(r => r.status === 'TIMEOUT').length;
+  const msTimes = rows.filter(r => typeof r.ms === 'number').map(r => r.ms);
+  const avg = msTimes.length ? Math.round(msTimes.reduce((a,b)=>a+b,0)/msTimes.length) : 0;
+  document.getElementById('sTotal').textContent = rows.length;
+  document.getElementById('sOk').textContent    = ok;
+  document.getElementById('s4xx').textContent   = x4;
+  document.getElementById('s5xx').textContent   = x5;
+  document.getElementById('sTo').textContent    = to;
+  document.getElementById('sAvgMs').textContent = avg ? avg+'ms' : '—';
+}
+
+function setProgress(pct, text) {
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressText').textContent = text;
+}
+
+function setPill(active) {
+  ['pill1','pill2','pill3','pill4'].forEach((id,i) => {
+    const el = document.getElementById(id);
+    el.className = 'pill' + (i < active ? ' done' : i === active ? ' active' : '');
+  });
+}
+
+function addLog(msg, type = 'muted') {
+  const log = document.getElementById('log');
+  const d = document.createElement('div');
+  d.className = `log-line ${type}`;
+  d.textContent = msg;
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+}
+
+function statusBadge(s) {
+  if (s === 'TIMEOUT') return `<span class="badge bto">TIMEOUT</span>`;
+  if (s === 'ERR')     return `<span class="badge berr">ERR</span>`;
+  if (s >= 200 && s < 300) return `<span class="badge b200">${s}</span>`;
+  if (s >= 400 && s < 500) return `<span class="badge b4xx">${s}</span>`;
+  if (s >= 500 && s < 600) return `<span class="badge b5xx">${s}</span>`;
+  return `<span class="badge berr">${s}</span>`;
+}
+
+function msClass(ms) {
+  if (ms < 400)  return 'ms-fast';
+  if (ms < 1500) return 'ms-med';
+  return 'ms-slow';
+}
+
+function renderTable(rows) {
+  const ths = ['#','label','code','status','ms','top keys','voucher fields','voucher keys'];
+  let html = `<table><thead><tr>${ths.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>`;
+  rows.forEach((r, i) => {
+    html += `<tr>
+      <td style="color:var(--muted)">${i+1}</td>
+      <td style="color:var(--muted)">${r.test}</td>
+      <td style="color:#90cdf4">${r.code}</td>
+      <td>${statusBadge(r.status)}</td>
+      <td class="${msClass(r.ms)}">${r.ms}ms</td>
+      <td class="keys-cell">${r.topKeys || '—'}</td>
+      <td style="color:var(--purple)">${r.voucherKeyCount}</td>
+      <td class="keys-cell">${r.voucherKeys || '—'}</td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('tableWrap').innerHTML = html;
+}
+
+function renderRisk(rows) {
+  const timeouts    = rows.filter(x => x.status === 'TIMEOUT').length;
+  const serverErrs  = rows.filter(x => [500,502,503,504].includes(x.status)).length;
+  const leaks       = rows.filter(x => x.voucherKeyCount > 4).length;
+  const badNames = ['short','long','spaces','sqlish','xssish'];
+  const badInputNotRejected = rows.filter(x =>
+    badNames.includes(x.test) && x.status !== 400 && x.status !== 422
+  ).length;
+
+  const riskBox = document.getElementById('riskBox');
+  riskBox.style.display = 'block';
+
+  const availRisk = timeouts > 0 || serverErrs > 0;
+  const verdictA = availRisk
+    ? 'Availability risk present (timeouts/errors).'
+    : 'No immediate availability failure in this run.';
+  const verdictB = badInputNotRejected
+    ? ` Bad-input checks: ${badInputNotRejected} of [${badNames.join(', ')}] were not rejected with HTTP 400/422.`
+    : '';
+  document.getElementById('riskVerdict').textContent = verdictA + verdictB;
+
+  const items = [
+    { label: 'Timeouts', val: timeouts, bad: timeouts > 0 },
+    { label: 'Server errs', val: serverErrs, bad: serverErrs > 0 },
+    { label: 'Possible leaks (>4 voucher fields)', val: leaks, bad: leaks > 0 },
+    { label: 'Bad inputs not 400/422', val: badInputNotRejected, bad: badInputNotRejected > 0 },
+    { label: 'Total tested', val: rows.length, bad: false },
+  ];
+
+  document.getElementById('riskGrid').innerHTML = items.map(item => `
+    <div class="risk-item ${item.bad ? (item.val > 0 ? 'bad' : 'ok') : 'ok'}">
+      <div class="rv">${item.val}</div>
+      <div class="rl">${item.label}</div>
+    </div>
+  `).join('');
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function callApi(code) {
+  const urlRaw  = document.getElementById('cfgUrl').value.trim();
+  const urlResolved = resolveFetchUrl(urlRaw);
+  const group   = parseInt(document.getElementById('cfgGroup').value, 10);
+  const timeout = parseInt(document.getElementById('cfgTimeout').value, 10);
+
+  const c = new AbortController();
+  const timer = setTimeout(() => c.abort(), timeout);
+  const t0 = performance.now();
+  try {
+    const res = await fetch(urlResolved, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, location_group_id: group }),
+      signal: c.signal,
+      credentials: 'omit',
+    });
+    const txt = await res.text();
+    let body;
+    try { body = JSON.parse(txt); } catch { body = txt; }
+    return {
+      urlRequested: urlRaw,
+      urlFetched: urlResolved,
+      status: res.status,
+      ms: Math.round(performance.now() - t0),
+      body,
+    };
+  } catch (e) {
+    const hint = typeof e?.message === 'string' && /fetch|network|Failed to load/i.test(e.message)
+      ? ' (often CORS or offline — compare with DevTools while on skysurgewifi.com)'
+      : '';
+    return {
+      urlRequested: urlRaw,
+      urlFetched: urlResolved,
+      status: e?.name === 'AbortError' ? 'TIMEOUT' : 'ERR',
+      ms: Math.round(performance.now() - t0),
+      body: String(e?.message || e) + hint,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+document.getElementById('runBtn').addEventListener('click', async function () {
+  // Always re-parse the textarea before running so manual edits are captured
+  const parsed = parseTextarea();
+  if (parsed.length) queuedCodes = parsed;
+  if (!queuedCodes.length) return;
+  this.disabled = true;
+  document.getElementById('clearBtn').disabled = true;
+  document.getElementById('genBtn').disabled = true;
+  document.getElementById('log').innerHTML = '';
+  document.getElementById('tableWrap').innerHTML = '';
+  document.getElementById('riskBox').style.display = 'none';
+  resetStats();
+  setPill(2);
+
+  const delay = parseInt(document.getElementById('cfgDelay').value, 10) || 900;
+  const urlCfg = document.getElementById('cfgUrl').value.trim();
+  const resolvedOnce = resolveFetchUrl(urlCfg);
+
+  addLog(`Starting ${queuedCodes.length} tests`, 'info');
+  addLog(`Config URL: ${urlCfg || '(empty)'}`, 'muted');
+  addLog(`Resolved fetch URL: ${resolvedOnce}`, 'info');
+  addLog(`group: ${document.getElementById('cfgGroup').value} | timeout: ${document.getElementById('cfgTimeout').value}ms | delay: ${delay}ms`, 'muted');
+  addLog('', 'muted');
+
+  const rows = [];
+
+  for (let i = 0; i < queuedCodes.length; i++) {
+    const t = queuedCodes[i];
+    setProgress(Math.round((i / queuedCodes.length) * 100), `[${i+1}/${queuedCodes.length}] calling ${t.code}…`);
+
+    const r = await callApi(t.code);
+    const keys = (r.body && typeof r.body === 'object') ? Object.keys(r.body).sort() : [];
+    const voucherKeys = (r.body?.voucher && typeof r.body.voucher === 'object') ? Object.keys(r.body.voucher).sort() : [];
+    let errNote = '';
+    if (typeof r.body === 'string' && r.status === 'ERR' && r.body.length < 220) errNote = ' — ' + r.body;
+
+    rows.push({
+      test: t.name, code: t.code, status: r.status, ms: r.ms,
+      topKeys: keys.join('|'),
+      voucherKeyCount: voucherKeys.length,
+      voucherKeys: voucherKeys.join('|').slice(0, 160),
+    });
+
+    const isOk = typeof r.status === 'number' && r.status >= 200 && r.status < 300;
+    const type = r.status === 'TIMEOUT' ? 'warn' : r.status === 'ERR' ? 'err' : isOk ? 'ok' : 'err';
+    addLog(`[${String(i+1).padStart(2,'0')}] ${t.code}  →  ${r.status}  (${r.ms}ms)${keys.length ? '  · ' + keys.join(', ') : ''}${errNote}`, type);
+    updateStats(rows);
+    renderTable(rows);
+
+    if (i < queuedCodes.length - 1) await sleep(delay);
+  }
+
+  setProgress(100, `✓ Done — ${queuedCodes.length} tests completed`);
+  addLog('', 'muted');
+  addLog(`Run complete. ${rows.filter(r=>r.status===200).length} ok / ${rows.filter(r=>r.status!==200).length} non-200`, 'sys');
+
+  renderRisk(rows);
+  setPill(3);
+
+  this.disabled = false;
+  document.getElementById('clearBtn').disabled = false;
+  document.getElementById('genBtn').disabled = false;
+});
+</script>
+</body>
+</html>

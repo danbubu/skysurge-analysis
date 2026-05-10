@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+
+# Personal / outreach copy — keep local only
+HANDOFF_MESSAGE.md
